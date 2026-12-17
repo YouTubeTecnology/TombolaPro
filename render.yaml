@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tombolapro
+    runtime: node
+    rootDir: Tombola_desktop
+    buildCommand: npm install
+    startCommand: npm start
+    freePlan: true
+    healthCheckPath: /leggiNumeri

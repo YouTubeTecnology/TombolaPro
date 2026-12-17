@@ -54,8 +54,10 @@ app.get('/leggiNumeri', function(req, res){
 	console.log("% lettura JSON");
 });
 
-http.listen(3000, function(){
-	// quando sono in ascolto nella porta 3000
-	console.log("--{ Server in ascolto nella porta 3000 }--");
+var PORT = process.env.PORT || 3000;		/* porta da variabile d'ambiente (hosting) o 3000 (locale) */
+
+http.listen(PORT, function(){
+	// quando sono in ascolto nella porta scelta
+	console.log("--{ Server in ascolto nella porta " + PORT + " }--");
 	console.log("--{ per terminare il server chiudere questa finestra o premere CTRL + C }--");
 });
