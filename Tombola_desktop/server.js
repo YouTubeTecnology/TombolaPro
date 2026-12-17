@@ -78,6 +78,22 @@ io.on('connection', function(socket){
 		io.emit('vincitore dichiarato', partita);
 	});
 
+	socket.on('numeri vincitori', function(obj){			/* la cartella del vincitore comunica i numeri vincenti */
+		if(!partita.vincitori || partita.vincitori.length === 0) return;
+
+		var numeri = (obj && Array.isArray(obj.numeri)) ? obj.numeri.slice(0, 15) : [];
+		numeri = numeri.filter(function(n){
+			n = parseInt(n, 10);
+			return n >= 1 && n <= 90;
+		});
+		if(numeri.length === 0) return;
+
+		partita.vincitori[0].numeri = numeri;
+		salvaPartita();
+		console.log("% numeri vincenti salvati: " + numeri.join(", "));
+		io.emit('vincitore dichiarato', partita);
+	});
+
 	socket.on('nuova partita', function(){
 		// ricostruisco l'oggetto partita con dati vuoti
 		partita.numeriEstratti = new Array();

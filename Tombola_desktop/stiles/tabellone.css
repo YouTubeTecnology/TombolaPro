@@ -26,6 +26,15 @@ h1{padding-bottom: 10px;padding-top: 40px;}
     color: white;
 }
 
+/* numeri che hanno fatto ambo/terna/... : altro colore e non toccabili */
+.casella.casellaVincitore{
+    background-color: #2e7d32;
+    border: 1.5px solid #1b5e20;
+    color: white;
+    font-weight: bold;
+    pointer-events: none;
+}
+
 /****************** numero estratto ******************/
 .bigNumber{
     color: #800000;

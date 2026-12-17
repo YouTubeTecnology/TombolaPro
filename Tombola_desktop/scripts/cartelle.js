@@ -9,6 +9,7 @@ $(document).ready(function(){
         $(".cas-" + id).toggleClass("casellaCoperta");
     });*/
     $(".casella").click(function(){
+        if($(this).hasClass("casellaVincitore")) return;		/* i numeri vincenti non si toccano */
         var id = $(this).attr("id");
         $(".cas-" + id).toggleClass("casellaCoperta");
     });
@@ -66,6 +67,8 @@ function aggiungiCartella(){
 
 /* gestione username del giocatore */
 var socketCartella = null;
+var giocate = new Array("ambo", "terna", "quaterna", "cinquina", "decina", "tombola", "tombolino");
+var giocatePunti = new Array(2, 3, 4, 5, 10, 15, 15);		/* quanti numeri servono per ogni giocate */
 
 $(document).ready(function(){
     var nome = localStorage.getItem('tombolaUsername');
@@ -83,6 +86,15 @@ $(document).ready(function(){
             confermaUsername();
         }
     });
+
+    // se la pagina viene aperta dopo la proclamazione, marco subito i numeri vincenti
+    $.ajax({
+        url: 'leggiNumeri',
+        contentType: 'application/json',
+        success: function(response){
+            applicaVincito(response);
+        }
+    });
 });
 
 function socketGiocatore(){
@@ -96,6 +108,16 @@ function socketGiocatore(){
                 if(socketCartella.io.engine) socketCartella.io.engine.close();
                 socketCartella.connect();
             }
+        });
+
+        // quando viene proclamato un vincitore marco i numeri sulla mia cartella
+        socketCartella.on('vincitore dichiarato', function(response){
+            applicaVincito(response);
+        });
+
+        // con una nuova partita tolgo i numeri vincenti precedenti
+        socketCartella.on('partita ricominciata', function(){
+            $(".casellaVincitore").removeClass("casellaVincitore");
         });
     }
     return socketCartella;
@@ -128,4 +150,49 @@ function cambiaNome(){
     $("#inputUsername").val(localStorage.getItem('tombolaUsername') || '');
     $("#modale-username").css("display","block");
     $("#inputUsername").focus();
+}
+
+/* se il vincitore proclamato sono io, marco i numeri vincenti sulla cartella */
+function applicaVincito(partita){
+    if(!partita || !partita.vincitori || partita.vincitori.length === 0) return;
+
+    var v = partita.vincitori[0];
+    var mioNome = localStorage.getItem('tombolaUsername') || '';
+    if(mioNome.length === 0 || v.nome !== mioNome) return;		// il vincitore non sono io
+
+    var idx = giocate.indexOf(v.giocata);
+    var nQuanti = (idx >= 0) ? giocatePunti[idx] : 2;
+
+    var numeri = v.numeri;
+    if(!numeri || numeri.length === 0){
+        // i numeri non sono ancora salvati: li ricavo e li comunico al server
+        numeri = calcolaNumeriVincita(partita, nQuanti);
+        if(numeri.length > 0){
+            socketGiocatore().emit('numeri vincitori', { numeri: numeri });
+        }
+    }
+
+    marcaNumeri(numeri);
+}
+
+/* numeri della cartella già estratti, dal più recente al meno recente */
+function calcolaNumeriVincita(partita, nQuanti){
+    var estratti = partita.numeriEstratti || [];
+    var numeri = new Array();
+
+    for(var i = 0; i < estratti.length && numeri.length < nQuanti; i++){
+        var n = parseInt(estratti[i], 10);
+        if($(".cas-" + n).length > 0){		// il numero è presente sulla mia cartella
+            numeri.push(n);
+        }
+    }
+
+    return numeri;
+}
+
+/* coloro i numeri vincenti e li rendo non toccabili */
+function marcaNumeri(numeri){
+    numeri.forEach(function(n){
+        $(".cas-" + n).addClass("casellaVincitore").removeClass("casellaCoperta");
+    });
 }
