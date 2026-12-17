@@ -30,9 +30,32 @@ Array.prototype.diff = function(a) {
     return this.filter(function(i) {return a.indexOf(i) < 0;});
 };
 
+/* socket condiviso: una sola connessione per la pagina, trasporto websocket (più veloce) */
+var socketCondiviso = null;
+
+function getSocket(){
+	if(typeof io === 'undefined') return null;
+
+	if(socketCondiviso === null){
+		socketCondiviso = io({ transports: ['websocket'] });
+
+		// se il websocket viene bloccato riprovo con il trasporto di default
+		socketCondiviso.on('connect_error', function(){
+			if(socketCondiviso.io.opts.transports.length === 1){
+				socketCondiviso.io.opts.transports = ['polling', 'websocket'];
+				if(socketCondiviso.io.engine) socketCondiviso.io.engine.close();
+				socketCondiviso.connect();
+			}
+		});
+	}
+
+	return socketCondiviso;
+}
+
 function controlloNumeri(){
     // apro un socket e controllo se è arrivato un nuovo numero o se la partita è ricominciata
-    var socket = io();
+    var socket = getSocket();
+    if(!socket) return;
 
     // quando un giocatore si registra aggiorno l'elenco
     socket.on('elenco aggiornato', function(response){

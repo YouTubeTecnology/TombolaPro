@@ -87,7 +87,16 @@ $(document).ready(function(){
 
 function socketGiocatore(){
     if(socketCartella === null){
-        socketCartella = io();
+        socketCartella = io({ transports: ['websocket'] });
+
+        // se il websocket viene bloccato riprovo con il trasporto di default
+        socketCartella.on('connect_error', function(){
+            if(socketCartella.io.opts.transports.length === 1){
+                socketCartella.io.opts.transports = ['polling', 'websocket'];
+                if(socketCartella.io.engine) socketCartella.io.engine.close();
+                socketCartella.connect();
+            }
+        });
     }
     return socketCartella;
 }

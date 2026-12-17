@@ -49,8 +49,8 @@ function dichiaraVincitore(){
 		return;
 	}
 
-	var socket = io();
-	socket.emit('nuovo vincitore', { nome: nome, giocata: giocate[giocataCorrente] });
+	var socket = getSocket();
+	if(socket) socket.emit('nuovo vincitore', { nome: nome, giocata: giocate[giocataCorrente] });
 	msgbox("Vincitore dichiarato", "<b>" + nome + "</b> - " + giocate[giocataCorrente]);
 }
 
@@ -135,6 +135,28 @@ function tornaIndietro() {
 	msgbox("Avviso", "Vuoi tornare alla home page?<br>" + btnSi + "&nbsp;" + btnNo);
 }
 
+/* socket condiviso: una sola connessione per la pagina, trasporto websocket (più veloce) */
+var socketCondiviso = null;
+
+function getSocket(){
+	if(typeof io === 'undefined') return null;
+
+	if(socketCondiviso === null){
+		socketCondiviso = io({ transports: ['websocket'] });
+
+		// se il websocket viene bloccato riprovo con il trasporto di default
+		socketCondiviso.on('connect_error', function(){
+			if(socketCondiviso.io.opts.transports.length === 1){
+				socketCondiviso.io.opts.transports = ['polling', 'websocket'];
+				if(socketCondiviso.io.engine) socketCondiviso.io.engine.close();
+				socketCondiviso.connect();
+			}
+		});
+	}
+
+	return socketCondiviso;
+}
+
 /* funzione per differenza di due array */
 Array.prototype.diff = function(a) {
     return this.filter(function(i) {return a.indexOf(i) < 0;});
@@ -142,16 +164,17 @@ Array.prototype.diff = function(a) {
 
 /* funzione per il salvataggio su json della partita */
 function scritturaSuFile(num){
-	// apro un nuovo socket e comunico al server che ho estratto un nuovo numero
-	var socket = io();
-	socket.emit('nuovo numero', {numero: num, giocataCorrente: giocataCorrente});
+	// uso il socket condiviso per comunicare al server che ho estratto un nuovo numero
+	var socket = getSocket();
+	if(socket) socket.emit('nuovo numero', {numero: num, giocataCorrente: giocataCorrente});
 	return false;
 }
 
 /* funzione per cancellare il tabellone e iniziare una nuova partita */
 function cancellaTutto(){
 	// comunico al server che bisogna ricominciare una nuova partita
-	var socket = io();
+	var socket = getSocket();
+	if(!socket) return;
 	socket.emit('nuova partita');
 	
 	// quando i dati vecchi sono stati cancellati si riaggiorna la vista
