@@ -36,15 +36,18 @@ h1{padding-bottom: 10px;padding-top: 40px;}
     pointer-events: none;
 }
 
-/* numero dell'estrazione in cui è uscito il numero vincente (angolo in alto a destra) */
+/* le giocate fatte con il numero vincente (ambo, terna, ...) : angolo in alto a destra */
 .casella.casellaVincitore::after{
-    content: attr(data-estr);
+    content: attr(data-giocate);
     position: absolute;
     top: 1px;
-    right: 3px;
-    font-size: 10px;
+    left: 2px;
+    right: 2px;
+    text-align: right;
+    font-size: 8px;
     font-weight: normal;
-    line-height: 1;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
     opacity: 0.9;
 }
 
@@ -117,6 +120,11 @@ body.partitaBloccata .casella{
     table .casella{
       font-size: 5.5vw;
       padding: 0.5vw;
+    }
+    .casella.casellaVincitore::after{
+      font-size: 7px;
+      left: 1px;
+      right: 1px;
     }
     .bigNumber{
       font-size: 188px;

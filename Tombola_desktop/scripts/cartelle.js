@@ -203,6 +203,9 @@ function confermaUsername(){
     $("#modale-username").css("display","none");
     mostraNome(nome);
     registraGiocatore(nome);
+
+    // se la partita è già in corso ricalcolo subito i numeri vincenti con il nuovo nome
+    if(statoPartitaCorrente) applicaVincito(statoPartitaCorrente);
 }
 
 function cambiaNome(){
@@ -211,27 +214,48 @@ function cambiaNome(){
     $("#inputUsername").focus();
 }
 
-/* se il vincitore proclamato sono io, marco i numeri vincenti sulla cartella */
+/* se i vincitori proclamati sono io, marco i numeri sulla cartella */
+var statoPartitaCorrente = null;		/* ultimo stato letto: serve per riapplicare i marchi */
+
 function applicaVincito(partita){
-    if(!partita || !partita.vincitori || partita.vincitori.length === 0) return;
+    if(!partita) return;
+    statoPartitaCorrente = partita;
 
-    var v = partita.vincitori[0];
+    if(!partita.vincitori || partita.vincitori.length === 0) return;
+
     var mioNome = localStorage.getItem('tombolaUsername') || '';
-    if(mioNome.length === 0 || v.nome !== mioNome) return;		// il vincitore non sono io
+    if(mioNome.length === 0) return;			// nessuna username inserita
 
-    var idx = giocate.indexOf(v.giocata);
-    var nQuanti = (idx >= 0) ? giocatePunti[idx] : 2;
+    // ricostruisco da zero i marchi: restano segnati TUTTI i numeri vinti da me
+    var marchi = {};					// numero -> elenco delle giocate fatte con quel numero
 
-    var numeri = v.numeri;
-    if(!numeri || numeri.length === 0){
-        // i numeri non sono ancora salvati: li ricavo e li comunico al server
-        numeri = calcolaNumeriVincita(partita, nQuanti);
-        if(numeri.length > 0){
-            socketGiocatore().emit('numeri vincitori', { numeri: numeri });
+    // i vincitori vengono dal più recente al meno recente: li scorro all'inverso per ordine cronologico
+    for(var i = partita.vincitori.length - 1; i >= 0; i--){
+        var v = partita.vincitori[i];
+        if(v.nome !== mioNome) continue;			// il vincitore non sono io
+
+        var idx = giocate.indexOf(v.giocata);
+        var nQuanti = (idx >= 0) ? giocatePunti[idx] : 2;
+
+        var numeri = v.numeri;
+        if(!numeri || numeri.length === 0){
+            // i numeri non sono ancora salvati: li ricavo solo per l'ultimo vincitore
+            if(i !== 0) continue;
+
+            numeri = calcolaNumeriVincita(partita, nQuanti);
+            if(numeri.length > 0){
+                socketGiocatore().emit('numeri vincitori', { numeri: numeri });
+            }
         }
+
+        (numeri || []).forEach(function(n){
+            n = parseInt(n, 10);
+            if(!marchi[n]) marchi[n] = new Array();
+            if(marchi[n].indexOf(v.giocata) < 0) marchi[n].push(v.giocata);	// ambo, terna, ...
+        });
     }
 
-    marcaNumeri(numeri, partita.numeriEstratti);
+    marcaNumeri(marchi, partita.numeriEstratti);
 }
 
 /* numeri della cartella già estratti, dal più recente al meno recente */
@@ -249,31 +273,26 @@ function calcolaNumeriVincita(partita, nQuanti){
     return numeri;
 }
 
-/* coloro i numeri vincenti e li rendo non toccabili, indicando l'estrazione in cui sono usciti */
-function marcaNumeri(numeri, estratti){
+/* coloro i numeri vincenti e li rendo non toccabili, indicando le giocate che hanno fatto */
+function marcaNumeri(marchi, estratti){
     estratti = estratti || [];
 
-    (numeri || []).forEach(function(n){
+    Object.keys(marchi).forEach(function(n){
         n = parseInt(n, 10);
         var cella = $(".cas-" + n);
         if(cella.length === 0) return;
 
+        var lista = marchi[n];			// es. ["ambo", "terna"]
         cella.addClass("casellaVincitore").removeClass("casellaCoperta");
+        cella.attr("data-giocate", lista.join(" + "));		// es. "ambo + terna"
 
-        // trovo a quale estrazione appartiene il numero (1 = prima estrazione)
+        // nel tooltip mostro anche a quale estrazione è uscito il numero
         var pos = -1;
         for(var i = 0; i < estratti.length; i++){
-            if(parseInt(estratti[i], 10) === n){
-                pos = i;
-                break;
-            }
+            if(parseInt(estratti[i], 10) === n){ pos = i; break; }
         }
-
-        if(pos >= 0){
-            var nEstrazione = estratti.length - pos;	// i numeri più recenti sono in testa all'array
-            cella.attr("data-estr", nEstrazione + "ª");
-            cella.attr("title", nEstrazione + "ª estrazione");
-        }
+        var nEstrazione = (pos >= 0) ? (estratti.length - pos) : 0;
+        cella.attr("title", lista.join(", ") + (nEstrazione > 0 ? " · uscito alla " + nEstrazione + "ª estrazione" : ""));
 
         $("#legendaVincitori").show();
     });
