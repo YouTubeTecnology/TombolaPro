@@ -2,6 +2,38 @@ var numeriDisponibili = new Array;			/* contiene i numeri non ancora estratti */
 var giocate = new Array("ambo", "terna", "quaterna", "cinquina", "decina", "tombola", "tombolino");
 var giocataCorrente = 0;					/* indica la giocata in corso (pos. array giocate) */
 var numeriEstratti = new Array;				// contiene i numeri che sono stati estratti
+var partitaInCorso = null;					/* stato della partita: null finché non viene letto dal server */
+
+/* aggiorno l'interfaccia in base allo stato della partita */
+function aggiornaStatoPartita(p){	partitaInCorso = (p === true) || !!(p && p.inCorso === true);
+
+	if(partitaInCorso){
+		$("#statoPartita").html("<strong style='color:#2e7d32;'>In corso</strong>");
+		$("#btnAvviaPartita").hide();
+		$("#btnTerminaPartita").show();
+	}else{
+		$("#statoPartita").html("<strong style='color:#c00;'>Non iniziata</strong>");
+		$("#btnAvviaPartita").show();
+		$("#btnTerminaPartita").hide();
+	}
+}
+
+/* l'estrattore avvia la partita: da questo momento le cartelle dei giocatori si sbloccano */
+function avviaPartita(){
+	var socket = getSocket();
+	if(socket) socket.emit('inizia partita');
+}
+
+/* l'estrattore termina la partita: le cartelle dei giocatori vengono bloccate */
+function terminaPartita(){
+	var socket = getSocket();
+	if(socket) socket.emit('termina partita');
+}
+
+// mi collego subito al server per ricevere lo stato della partita
+$(document).ready(function(){
+	getSocket();
+});
 
 /* caricamento numeri precedenti */
 function caricaDatiPrec(){
@@ -25,6 +57,9 @@ function caricaDatiPrec(){
 
 			//recupero elenco giocatori registrati
 			aggiornaElencoGiocatori(response.giocatori);
+
+			//recupero lo stato della partita (iniziata o no)
+			aggiornaStatoPartita(response);
 		}
 	});
 };
@@ -42,6 +77,11 @@ function aggiornaElencoGiocatori(giocatori){
 
 /* l'estrattore dichiara chi ha vinto il round corrente */
 function dichiaraVincitore(){
+	if(partitaInCorso === false){
+		msgbox("Partita non iniziata", "Premi <b>Inizia partita</b> prima di dichiarare un vincitore.");
+		return;
+	}
+
 	var nome = $("#selectVincitore").val();
 
 	if(!nome){
@@ -78,6 +118,11 @@ function popolaArrayNumeri() {
 }
 
 function estrazione(num) {
+	if(partitaInCorso === false){		/* la partita non è ancora stata avviata */
+		msgbox("Partita non iniziata", "Premi <b>Inizia partita</b> per poter estrarre i numeri.");
+		return;
+	}
+
 	if(num == null){
 		var rnd = Math.floor((Math.random() * numeriDisponibili.length + 1));
 		num = numeriDisponibili.splice((rnd - 1), 1);	/* viene rimosso l'elemento rnd e non vengono lasciati spazi */
@@ -151,6 +196,11 @@ function getSocket(){
 				if(socketCondiviso.io.engine) socketCondiviso.io.engine.close();
 				socketCondiviso.connect();
 			}
+		});
+
+		// lo stato della partita (iniziata/terminata) arriva dall'estrattore
+		socketCondiviso.on('stato partita', function(response){
+			aggiornaStatoPartita(response);
 		});
 	}
 

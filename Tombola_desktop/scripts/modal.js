@@ -9,8 +9,8 @@ $(document).ready(function(){
 });
 
 function msgbox(title, msg){
-  $(".close").html("&times; " + title);
-  $(".modal-body").html("<h4>" + msg + "</h4>");
+  $("#modale-info .close").html("&times; " + title);
+  $("#modale-info .modal-body").html("<h4>" + msg + "</h4>");
   $("#modale-info").css("display","block");
 }
 

@@ -20,9 +20,9 @@
 
     <!-- inizio importazione script e stili personali -->
     <link rel="stylesheet" href="stiles/main.css?v=2">
-    <link rel="stylesheet" href="stiles/tabellone.css?v=2">
+    <link rel="stylesheet" href="stiles/tabellone.css?v=3">
     <script src="scripts/modal.js?v=2" charset="utf-8"></script>
-    <script src="scripts/cartelle.js?v=2"></script>
+    <script src="scripts/cartelle.js?v=3"></script>
     <!-- fine importazione script personali -->
 
     <!-- nascondo il tabellone 2-->
@@ -38,11 +38,15 @@
     </p>
 
     <div class="content text-center">
+        <!-- avviso mostrato quando la partita non è ancora iniziata -->
+        <div id="avvisoPartita" class="avviso-partita" style="display:none;">La partita non è ancora iniziata:<br>le cartelle saranno sbloccate quando l'estrattore premerà <b>Inizia partita</b>.</div>
+
         <br><div class="tabellone"></div>
         <div class="tabellone2"></div>
+        <p id="legendaVincitori" class="text-center" style="display:none;font-size:14px;color:#555;">I numeri verdi hanno in alto a destra l'estrazione in cui sono usciti.</p>
         <br><hr width="10%">
         <button class="btn" onclick="aggiungiCartella()">Aggiungi/rimuovi seconda cartella</button>
-        <button class="btn" onclick="location.reload()">Ripristina cartella/e</button>
+        <button class="btn" id="btnRipristina" onclick="ripristinaCartella()">Ripristina cartella/e</button>
         <button class="btn" onclick="window.location = 'index.html'">Torna indietro</button>
     </div>
 

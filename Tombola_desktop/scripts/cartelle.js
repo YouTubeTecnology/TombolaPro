@@ -1,14 +1,17 @@
-var cartella1 = generaCartella();
+var cartella1 = '';
 
 $(document).ready(function(){
+    // la cartella viene salvata nel browser: un ricaricamento non genera numeri nuovi
+    cartella1 = ottieniCartella('tombolaCartella');
     $(".tabellone").html(cartella1);
-    $(".tabellone2").html(generaCartella());
+    $(".tabellone2").html(ottieniCartella('tombolaCartella2'));
 
     /*$("table").on("click",".casella",function(){
         var id = $(this).attr("id");
         $(".cas-" + id).toggleClass("casellaCoperta");
     });*/
     $(".casella").click(function(){
+        if(!partitaInCorso) return;					/* partita non iniziata: caselle non accessibili */
         if($(this).hasClass("casellaVincitore")) return;		/* i numeri vincenti non si toccano */
         var id = $(this).attr("id");
         $(".cas-" + id).toggleClass("casellaCoperta");
@@ -65,12 +68,46 @@ function aggiungiCartella(){
     $(".tabellone2").slideToggle("slow");
 }
 
+/* la cartella viene recuperata dal browser (o generata e salvata la prima volta) */
+function ottieniCartella(chiave){
+    var salvata = null;
+    try{ salvata = localStorage.getItem(chiave); }catch(e){}
+
+    if(salvata && salvata.indexOf('<table') === 0) return salvata;
+
+    var nuova = generaCartella();
+    try{ localStorage.setItem(chiave, nuova); }catch(e){}
+    return nuova;
+}
+
+/* le vecchie cartelle vengono eliminate solo quando la partita finisce */
+function svuotaCartelleSalvate(){
+    try{
+        localStorage.removeItem('tombolaCartella');
+        localStorage.removeItem('tombolaCartella2');
+    }catch(e){}
+}
+
+/* ripristino manuale delle cartelle: consentito solo fuori dalla partita */
+function ripristinaCartella(){
+    if(partitaInCorso){
+        msgbox("Partita in corso", "Durante la partita non è possibile ripristinare le cartelle.");
+        return;
+    }
+    svuotaCartelleSalvate();
+    location.reload();
+}
+
 /* gestione username del giocatore */
 var socketCartella = null;
+var partitaInCorso = false;				/* true solo quando l'estrattore avvia la partita */
 var giocate = new Array("ambo", "terna", "quaterna", "cinquina", "decina", "tombola", "tombolino");
 var giocatePunti = new Array(2, 3, 4, 5, 10, 15, 15);		/* quanti numeri servono per ogni giocate */
 
 $(document).ready(function(){
+    aggiornaStatoPartita(false);		/* finché non arriva lo stato dal server le caselle restano bloccate */
+    socketGiocatore();					/* mi collego subito per ricevere l'eventuale cambio di stato */
+
     var nome = localStorage.getItem('tombolaUsername');
 
     if(nome){
@@ -92,10 +129,26 @@ $(document).ready(function(){
         url: 'leggiNumeri',
         contentType: 'application/json',
         success: function(response){
+            aggiornaStatoPartita(response);
             applicaVincito(response);
         }
     });
 });
+
+/* apro o blocco le caselle in base allo stato della partita */
+function aggiornaStatoPartita(p){
+    partitaInCorso = (p === true) || !!(p && p.inCorso === true);
+
+    if(partitaInCorso){
+        $("body").removeClass("partitaBloccata");
+        $("#avvisoPartita").hide();
+        $("#btnRipristina").hide();		/* dentro la partita non si ripristinano le cartelle */
+    }else{
+        $("body").addClass("partitaBloccata");
+        $("#avvisoPartita").show();
+        $("#btnRipristina").show();
+    }
+}
 
 function socketGiocatore(){
     if(socketCartella === null){
@@ -115,9 +168,15 @@ function socketGiocatore(){
             applicaVincito(response);
         });
 
-        // con una nuova partita tolgo i numeri vincenti precedenti
+        // cambio di stato della partita (inizio/fine) comunicato dall'estrattore
+        socketCartella.on('stato partita', function(response){
+            aggiornaStatoPartita(response);
+        });
+
+        // con una nuova partita tolgo i numeri vincenti e genero cartelle nuove
         socketCartella.on('partita ricominciata', function(){
-            $(".casellaVincitore").removeClass("casellaVincitore");
+            svuotaCartelleSalvate();
+            location.reload();
         });
     }
     return socketCartella;
@@ -172,7 +231,7 @@ function applicaVincito(partita){
         }
     }
 
-    marcaNumeri(numeri);
+    marcaNumeri(numeri, partita.numeriEstratti);
 }
 
 /* numeri della cartella già estratti, dal più recente al meno recente */
@@ -190,9 +249,32 @@ function calcolaNumeriVincita(partita, nQuanti){
     return numeri;
 }
 
-/* coloro i numeri vincenti e li rendo non toccabili */
-function marcaNumeri(numeri){
-    numeri.forEach(function(n){
-        $(".cas-" + n).addClass("casellaVincitore").removeClass("casellaCoperta");
+/* coloro i numeri vincenti e li rendo non toccabili, indicando l'estrazione in cui sono usciti */
+function marcaNumeri(numeri, estratti){
+    estratti = estratti || [];
+
+    (numeri || []).forEach(function(n){
+        n = parseInt(n, 10);
+        var cella = $(".cas-" + n);
+        if(cella.length === 0) return;
+
+        cella.addClass("casellaVincitore").removeClass("casellaCoperta");
+
+        // trovo a quale estrazione appartiene il numero (1 = prima estrazione)
+        var pos = -1;
+        for(var i = 0; i < estratti.length; i++){
+            if(parseInt(estratti[i], 10) === n){
+                pos = i;
+                break;
+            }
+        }
+
+        if(pos >= 0){
+            var nEstrazione = estratti.length - pos;	// i numeri più recenti sono in testa all'array
+            cella.attr("data-estr", nEstrazione + "ª");
+            cella.attr("title", nEstrazione + "ª estrazione");
+        }
+
+        $("#legendaVincitori").show();
     });
 }

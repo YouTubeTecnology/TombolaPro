@@ -13,6 +13,7 @@ var raw = fs.readFileSync('./numeriEstratti/numeriEstratti.json');
 var partita = JSON.parse(raw);			// leggo il json e lo trasformo in un oggetto
 if(!partita.giocatori) partita.giocatori = new Array();		// elenco giocatori (username)
 if(!partita.vincitori) partita.vincitori = new Array();		// storico vincitori dei round
+if(typeof partita.inCorso === 'undefined') partita.inCorso = false;	// la partita va avviata esplicitamente
 console.log("% caricamento JSON");
 
 /* salvataggio della partita su file */
@@ -39,12 +40,17 @@ app.use(bodyParser.json());
 // quando un utente (tabellone o estrattore) si connette viene emesso un messaggio
 io.on('connection', function(socket){
 	console.log('=> ricevuta una richiesta in entrata');
-	
+	socket.emit('stato partita', partita);			// comunico subito se la partita è iniziata
 	socket.on('disconnect', function(){					/* abbandono tabellone/estrazione */
 		console.log('<= un client si è disconnesso');
 	});
 
 	socket.on('nuovo numero', function(obj){			/* estratto nuovo numero */
+		if(partita.inCorso !== true){				/* la partita non è ancora iniziata */
+			console.log("% estrazione ignorata: partita non iniziata");
+			return;
+		}
+
 		var numEstr = obj.numero;
 		var giocCurr = obj.giocataCorrente;
 
@@ -68,6 +74,11 @@ io.on('connection', function(socket){
 	});
 
 	socket.on('nuovo vincitore', function(obj){			/* l'estrattore dichiara il vincitore del round */
+		if(partita.inCorso !== true){				/* la partita non è ancora iniziata */
+			console.log("% vincitore ignorato: partita non iniziata");
+			return;
+		}
+
 		var nome = String(obj && obj.nome || '').trim().slice(0, 20);
 		var giocata = String(obj && obj.giocata || '').trim().slice(0, 20);
 		if(nome.length === 0 || giocata.length === 0) return;
@@ -94,14 +105,32 @@ io.on('connection', function(socket){
 		io.emit('vincitore dichiarato', partita);
 	});
 
+	socket.on('inizia partita', function(){			/* l'estrattore avvia la partita */
+		if(partita.inCorso === true) return;
+		partita.inCorso = true;
+		salvaPartita();
+		console.log("% partita iniziata");
+		io.emit('stato partita', partita);
+	});
+
+	socket.on('termina partita', function(){			/* l'estrattore termina la partita */
+		if(partita.inCorso !== true) return;
+		partita.inCorso = false;
+		salvaPartita();
+		console.log("% partita terminata");
+		io.emit('stato partita', partita);
+	});
+
 	socket.on('nuova partita', function(){
 		// ricostruisco l'oggetto partita con dati vuoti
 		partita.numeriEstratti = new Array();
 		partita.giocataCorrente = 0;
 		partita.vincitori = new Array();		// i giocatori restano registrati
+		partita.inCorso = false;				// la partita va riavviata manualmente
 		salvaPartita();
 
 		io.emit('partita ricominciata');
+		io.emit('stato partita', partita);
 		console.log("% nuova partita iniziata");
 	});
 });

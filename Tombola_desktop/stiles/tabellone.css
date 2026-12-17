@@ -28,11 +28,42 @@ h1{padding-bottom: 10px;padding-top: 40px;}
 
 /* numeri che hanno fatto ambo/terna/... : altro colore e non toccabili */
 .casella.casellaVincitore{
+    position: relative;
     background-color: #2e7d32;
     border: 1.5px solid #1b5e20;
     color: white;
     font-weight: bold;
     pointer-events: none;
+}
+
+/* numero dell'estrazione in cui è uscito il numero vincente (angolo in alto a destra) */
+.casella.casellaVincitore::after{
+    content: attr(data-estr);
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 10px;
+    font-weight: normal;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+/****************** blocco caselle quando la partita non è iniziata ******************/
+.avviso-partita{
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    background-color: #fff3cd;
+    border: 2px solid #c9a227;
+    border-radius: 6px;
+    color: #7a5c00;
+    font-size: 18px;
+}
+
+body.partitaBloccata .casella{
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
 }
 
 /****************** numero estratto ******************/

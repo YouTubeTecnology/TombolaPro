@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="stiles/main.css?v=2">
   <script src="scripts/modal.js?v=2" charset="utf-8"></script>
   <link rel="stylesheet" href="stiles/estrazione.css?v=2">
-  <script src="scripts/estrazione.js?v=2" charset="utf-8"></script>
+  <script src="scripts/estrazione.js?v=3" charset="utf-8"></script>
   <!-- fine importazione script personali -->
 </head>
 
@@ -56,6 +56,12 @@
         <br><br><br>
         <input class="txtInserisciNumero" type="number" id="numeroDaInserire" min="1" max="90">
         <button type="button" class="btn-brown littlebtn" onclick="inserisciNumero()">Inserisci numero</button>
+
+        <br><br>
+        <h3>Partita</h3>
+        <p id="statoPartita" style="font-size:18px;">-</p>
+        <button type="button" class="btn-brown littlebtn" id="btnAvviaPartita" onclick="avviaPartita()">Inizia partita</button>
+        <button type="button" class="btn-brown littlebtn" id="btnTerminaPartita" onclick="terminaPartita()" style="display:none;">Termina partita</button>
 
         <br><br>
         <h3>Vincitore round</h3>
