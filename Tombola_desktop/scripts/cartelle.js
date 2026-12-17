@@ -63,3 +63,60 @@ function popolaArray(){
 function aggiungiCartella(){
     $(".tabellone2").slideToggle("slow");
 }
+
+/* gestione username del giocatore */
+var socketCartella = null;
+
+$(document).ready(function(){
+    var nome = localStorage.getItem('tombolaUsername');
+
+    if(nome){
+        mostraNome(nome);
+        registraGiocatore(nome);
+    }else{
+        $("#modale-username").css("display","block");
+        $("#inputUsername").focus();
+    }
+
+    $("#inputUsername").keydown(function(e){
+        if(e.which === 13){		// premuto invio
+            confermaUsername();
+        }
+    });
+});
+
+function socketGiocatore(){
+    if(socketCartella === null){
+        socketCartella = io();
+    }
+    return socketCartella;
+}
+
+function mostraNome(nome){
+    $("#nomeGiocatore").html(nome);
+}
+
+/* comunico al server la username del giocatore */
+function registraGiocatore(nome){
+    socketGiocatore().emit('registra giocatore', nome);
+}
+
+function confermaUsername(){
+    var nome = $("#inputUsername").val().replace(/^\s+|\s+$/g, '');
+
+    if(nome.length === 0){
+        $("#inputUsername").attr("placeholder", "Inserisci un nome!");
+        return;
+    }
+
+    localStorage.setItem('tombolaUsername', nome);
+    $("#modale-username").css("display","none");
+    mostraNome(nome);
+    registraGiocatore(nome);
+}
+
+function cambiaNome(){
+    $("#inputUsername").val(localStorage.getItem('tombolaUsername') || '');
+    $("#modale-username").css("display","block");
+    $("#inputUsername").focus();
+}

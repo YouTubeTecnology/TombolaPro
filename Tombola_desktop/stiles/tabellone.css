@@ -34,6 +34,32 @@ h1{padding-bottom: 10px;padding-top: 40px;}
     text-align: center;
 }
 
+/****************** vincitore round ******************/
+.winnerBox{
+    display: none;
+    text-align: center;
+    color: #800000;
+}
+#winnerBox p, .winnerBox p{margin: 0;}
+#roundVincitore{
+    font-size: 130px;
+    color: #800000;
+    text-transform: uppercase;
+}
+#nomeVincitore{
+    font-size: 80px;
+    color: brown;
+}
+#par-vincitore{
+    font-size: 1.4vw;
+    color: #800000;
+    font-weight: bold;
+}
+#par-giocatori{
+    font-size: 1vw;
+    color: #555;
+}
+
 /************** gestione responsività ********************/
 @media screen and (max-width: 768px){
     table .casella{
@@ -41,6 +67,10 @@ h1{padding-bottom: 10px;padding-top: 40px;}
       padding: 0.5vw;
     }
     #par-giocata-corrente{font-size: 4vw};
+    #roundVincitore{font-size: 60px;}
+    #nomeVincitore{font-size: 40px;}
+    #par-vincitore{font-size: 3vw;}
+    #par-giocatori{font-size: 2.5vw;}
   }
   
   @media screen and (max-width: 536px){
@@ -51,5 +81,9 @@ h1{padding-bottom: 10px;padding-top: 40px;}
     .bigNumber{
       font-size: 188px;
     }
+    #roundVincitore{font-size: 42px;}
+    #nomeVincitore{font-size: 28px;}
+    #par-vincitore{font-size: 4vw;}
+    #par-giocatori{font-size: 3.5vw;}
   }
   

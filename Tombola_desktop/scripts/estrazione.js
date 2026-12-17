@@ -6,7 +6,7 @@ var numeriEstratti = new Array;				// contiene i numeri che sono stati estratti
 /* caricamento numeri precedenti */
 function caricaDatiPrec(){
 	$.ajax({
-		url: 'http://localhost:3000/leggiNumeri',
+		url: 'leggiNumeri',
 		contentType: 'application/json',
 		success: function(response){
 			// quando viene caricato l'array vengono ripristinati i vecchi numeri
@@ -22,9 +22,37 @@ function caricaDatiPrec(){
 			//recupero giocata
 			giocataCorrente = response.giocataCorrente;
 			document.getElementById("giocataValida").innerHTML = giocate[giocataCorrente];
+
+			//recupero elenco giocatori registrati
+			aggiornaElencoGiocatori(response.giocatori);
 		}
 	});
 };
+
+/* aggiorno il menu a tendina con i giocatori registrati */
+function aggiornaElencoGiocatori(giocatori){
+	var s = '<option value="">-- scegli il giocatore --</option>';
+
+	(giocatori || []).forEach(function(g){
+		s += '<option value="' + g + '">' + g + '</option>';
+	});
+
+	$("#selectVincitore").html(s);
+}
+
+/* l'estrattore dichiara chi ha vinto il round corrente */
+function dichiaraVincitore(){
+	var nome = $("#selectVincitore").val();
+
+	if(!nome){
+		msgbox("Errore", "Seleziona prima il giocatore vincitore.");
+		return;
+	}
+
+	var socket = io();
+	socket.emit('nuovo vincitore', { nome: nome, giocata: giocate[giocataCorrente] });
+	msgbox("Vincitore dichiarato", "<b>" + nome + "</b> - " + giocate[giocataCorrente]);
+}
 
 
 function creazioneTabella() {

@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Estrazione numeri - Tombola by Faffolao</title>
+  <title>Estrazione numeri - Tombola</title>
   <link rel="icon" href="icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
@@ -60,6 +60,13 @@
         <input class="txtInserisciNumero" type="number" id="numeroDaInserire" min="1" max="90">
         <button type="button" class="btn-brown littlebtn" onclick="inserisciNumero()">Inserisci numero</button>
 
+        <br><br>
+        <h3>Vincitore round</h3>
+        <select id="selectVincitore" class="form-control" style="max-width:230px;margin:auto;font-size:16px;">
+          <option value="">-- scegli il giocatore --</option>
+        </select>
+        <button type="button" class="btn-brown littlebtn" onclick="dichiaraVincitore()">Dichiara vincitore</button>
+
         <br><br><br>
         <button type="button" class="btn" onclick="nuovaPartita()">Nuova partita</button>
         <button type="button" class="btn" onclick="tornaIndietro()">Torna indietro</button>
@@ -76,7 +83,7 @@
 
     <div id="bigFooter">
       <img src="icon.png" width="50"><br><br>
-      <p id="info-par">Tombola v2.3 - &copy; 2019 Federico Arduini (faffolao)</p>
+      <p id="info-par">Tombola v2.3 - &copy; 2019 Federico Arduini</p>
     </div>
   </footer>
 
@@ -87,7 +94,7 @@
 
       <div class="modal-body">
         <p>Tombola v2.3</p>
-        <p>&copy; 2019 Federico Arduini (faffolao)</p>
+        <p>&copy; 2019 Federico Arduini</p>
       </div>
     </div>
   </div>

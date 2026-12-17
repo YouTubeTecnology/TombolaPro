@@ -5,16 +5,35 @@ var http = require('http').Server(app);		/* viene aperta la porta 3000 */
 var io = require('socket.io')(http);		/* importazione socket.io */
 var helmet = require('helmet');				/* per aumentare la sicurezza */
 var bodyParser = require('body-parser');	/* per le richieste post */
+var compression = require('compression');	/* compressione risposte (più veloce) */
 var fs = require('fs');						/* scrittura file json */
 
 /* caricamento file */
 var raw = fs.readFileSync('./numeriEstratti/numeriEstratti.json');
 var partita = JSON.parse(raw);			// leggo il json e lo trasformo in un oggetto
+if(!partita.giocatori) partita.giocatori = new Array();		// elenco giocatori (username)
+if(!partita.vincitori) partita.vincitori = new Array();		// storico vincitori dei round
 console.log("% caricamento JSON");
 
+/* salvataggio della partita su file */
+function salvaPartita(){
+	fs.writeFileSync('./numeriEstratti/numeriEstratti.json', JSON.stringify(partita));
+	console.log("% scrittura JSON");
+}
+
 app.use(helmet());						// indico che sto usando HELMET
+app.use(compression());					// risposte compresse (pagina più veloce)
 app.use(cors());
-app.use(express.static(__dirname));		// vengono resi fruibili tutti i contenuti della cartella
+app.use(express.static(__dirname, {		// vengono resi fruibili tutti i contenuti della cartella
+	setHeaders: function(res, path){
+		// le pagine html si ricaricano sempre, gli altri file restano in cache per 1 ora
+		if(path.indexOf('.html') !== -1){
+			res.setHeader('Cache-Control', 'no-cache');
+		}else{
+			res.setHeader('Cache-Control', 'public, max-age=3600');
+		}
+	}
+}));
 app.use(bodyParser.json());
 
 // quando un utente (tabellone o estrattore) si connette viene emesso un messaggio
@@ -32,16 +51,39 @@ io.on('connection', function(socket){
 		partita.numeriEstratti.unshift(numEstr[0]);	/* per evitare l'array nell'array */
 		partita.giocataCorrente = giocCurr;
 
-		fs.writeFileSync('./numeriEstratti/numeriEstratti.json', JSON.stringify(partita));
-		console.log("% scrittura JSON");
+		salvaPartita();
 		io.emit('nuovo numero estratto', partita);		// comunico che un nuovo numero è stato estratto
+	});
+
+	socket.on('registra giocatore', function(nome){		/* un giocatore inserisce la propria username */
+		nome = String(nome || '').trim().slice(0, 20);
+		if(nome.length === 0) return;
+
+		if(partita.giocatori.indexOf(nome) < 0){
+			partita.giocatori.push(nome);
+			salvaPartita();
+			console.log("% giocatore registrato: " + nome);
+		}
+		io.emit('elenco aggiornato', partita);
+	});
+
+	socket.on('nuovo vincitore', function(obj){			/* l'estrattore dichiara il vincitore del round */
+		var nome = String(obj && obj.nome || '').trim().slice(0, 20);
+		var giocata = String(obj && obj.giocata || '').trim().slice(0, 20);
+		if(nome.length === 0 || giocata.length === 0) return;
+
+		partita.vincitori.unshift({ nome: nome, giocata: giocata });
+		salvaPartita();
+		console.log("% vincitore dichiarato: " + giocata + " - " + nome);
+		io.emit('vincitore dichiarato', partita);
 	});
 
 	socket.on('nuova partita', function(){
 		// ricostruisco l'oggetto partita con dati vuoti
 		partita.numeriEstratti = new Array();
 		partita.giocataCorrente = 0;
-		fs.writeFileSync('./numeriEstratti/numeriEstratti.json', JSON.stringify(partita));
+		partita.vincitori = new Array();		// i giocatori restano registrati
+		salvaPartita();
 
 		io.emit('partita ricominciata');
 		console.log("% nuova partita iniziata");

@@ -1,6 +1,6 @@
 $(document).ready(function(){
   $("#openModal").click(function(){
-    msgbox("Informazioni su","Tombola v2.0<br>&copy; 2019 Federico Arduini (faffolao)");
+    msgbox("Informazioni su","Tombola v2.3<br>&copy; 2019 Federico Arduini");
   });
 
   $(".close").click(function(){

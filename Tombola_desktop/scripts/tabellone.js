@@ -33,6 +33,17 @@ Array.prototype.diff = function(a) {
 function controlloNumeri(){
     // apro un socket e controllo se è arrivato un nuovo numero o se la partita è ricominciata
     var socket = io();
+
+    // quando un giocatore si registra aggiorno l'elenco
+    socket.on('elenco aggiornato', function(response){
+        mostraGiocatori(response);
+    });
+
+    // quando l'estrattore dichiara un vincitore lo mostro nel riquadro grande
+    socket.on('vincitore dichiarato', function(response){
+        mostraVincitore(response);
+    });
+
     socket.on('nuovo numero estratto', function(response){
         /* controllo se ci sono differenze tra i numeri */
         var tmp = response.numeriEstratti.diff(numeriEstratti);    /* la differenza dei due array viene messa qui */
@@ -67,7 +78,7 @@ function mostraNumero(num){
 
 function ripristinoDatiPrec(){
     $.ajax({
-		url: 'http://localhost:3000/leggiNumeri',
+		url: 'leggiNumeri',
 		contentType: 'application/json',
 		success: function(response){
             numeriEstratti = response.numeriEstratti;   /* recupero i numeri estratti */
@@ -78,6 +89,46 @@ function ripristinoDatiPrec(){
             });
             
             $("strong").html(giocate[giocataCorrente]);
+
+            // mostro giocatori registrati e ultimo vincitore
+            mostraGiocatori(response);
+            mostraVincitore(response, true);
         }
 	});
+}
+
+/* mostro l'elenco dei giocatori registrati */
+function mostraGiocatori(partita){
+    if(partita.giocatori && partita.giocatori.length > 0){
+        $("#par-giocatori").html("Giocatori in partita: <strong>" + partita.giocatori.join(", ") + "</strong>");
+    }
+}
+
+/* mostro il vincitore del round nel riquadro grande */
+function mostraVincitore(partita, soloRiga){
+    if(!partita.vincitori || partita.vincitori.length === 0){
+        $("#par-vincitore").html("");
+        return;
+    }
+
+    var v = partita.vincitori[0];
+    $("#par-vincitore").html("Ultimo vincitore: <strong>" + v.giocata + "</strong> - " + v.nome);
+
+    if(soloRiga){		// al caricamento della pagina mostro solo la riga, senza coprire il tabellone
+        return;
+    }
+
+    $("#roundVincitore").html(v.giocata);
+    $("#nomeVincitore").html(v.nome);
+
+    //nascondo la tabella e mostro il vincitore
+    $("#tabella").css("display", "none");
+    $(".bigNumber").css("display", "none");
+    $("#boxVincitore").css("display", "block");
+
+    setTimeout(
+        function () {
+            $("#tabella").css("display", "table");
+            $("#boxVincitore").css("display", "none");
+        }, 4000);
 }

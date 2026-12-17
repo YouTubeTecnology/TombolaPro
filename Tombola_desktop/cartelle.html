@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Cartelle tombola - Tombola by Faffolao</title>
+    <title>Cartelle tombola - Tombola</title>
     <link rel="icon" href="icon.png">
     
     <!-- inizio importazione bootstrap -->
@@ -13,6 +13,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
     <!-- fine importazione bootstrap -->
+
+    <!-- inizio importazione socket.io -->
+    <script src="node_modules/socket.io-client/dist/socket.io.js"></script>
+    <!-- fine importazione socket.io -->
 
     <!-- inizio importazione script e stili personali -->
     <link rel="stylesheet" href="stiles/main.css">
@@ -29,6 +33,9 @@
 <body>
     <h1>Tombola</h1>
     <p class="text-center">Clicca su un numero per coprirlo</p>
+    <p class="text-center">Giocatore: <strong id="nomeGiocatore">-</strong>
+        <button class="btn btn-brown" style="font-size:14px;padding:4px 10px;" onclick="cambiaNome()">Cambia nome</button>
+    </p>
 
     <div class="content text-center">
         <br><div class="tabellone"></div>
@@ -48,7 +55,7 @@
     
         <div id="bigFooter">
           <img src="icon.png" width="50"><br><br>
-          <p id="info-par">Tombola v2.3 - &copy; 2019 Federico Arduini (faffolao)</p>
+          <p id="info-par">Tombola v2.3 - &copy; 2019 Federico Arduini</p>
         </div>
       </footer>
     
@@ -59,10 +66,26 @@
     
           <div class="modal-body">
             <p>Tombola v2.3</p>
-            <p>&copy; 2019 Federico Arduini (faffolao)</p>
+            <p>&copy; 2019 Federico Arduini</p>
           </div>
         </div>
       </div>
       <!-- fine modale info -->
+
+      <!-- inizio modale username -->
+      <div id="modale-username" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">Inserisci la tua username</div>
+
+          <div class="modal-body">
+            <p>Il tuo nome verrà mostrato sul tabellone quando vinci un round (ambo, terno, ...).</p>
+            <input type="text" id="inputUsername" class="form-control" maxlength="20" placeholder="Es. Marco" autocomplete="off">
+            <br>
+            <button class="btn btn-brown" onclick="confermaUsername()">&nbsp;OK&nbsp;</button>
+            <br><br>
+          </div>
+        </div>
+      </div>
+      <!-- fine modale username -->
 </body>
 </html>
